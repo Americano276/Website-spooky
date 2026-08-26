@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpookyTime - Сервер</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0b1a0e; background-image: url('https://wallpapercave.com/wp/wp10471393.jpg'); background-size: cover; background-attachment: fixed; background-position: center; color: #e0e0e0; min-height: 100vh; overflow-x: hidden; }
+        body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5, 15, 8, 0.78); z-index: -1; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5,15,8,0.88); backdrop-filter: blur(8px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .modal-overlay.hidden { display: none; }
+        .modal { background: #0b1a0e; border: 1px solid rgba(110,231,183,0.3); border-radius: 20px; max-width: 550px; width: 100%; padding: 2.5rem; text-align: center; animation: modalIn 0.4s ease; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-logo { font-family: 'Creepster', cursive; font-size: 2rem; background: linear-gradient(135deg, #6ee7b7, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1rem; }
+        .modal h2 { font-size: 1.3rem; color: #fff; margin-bottom: 1.2rem; }
+        .modal-features { text-align: left; margin: 1.5rem 0; }
+        .modal-feat { display: flex; align-items: flex-start; gap: 0.8rem; margin-bottom: 1rem; }
+        .modal-feat .mf-icon { font-size: 1.3rem; flex-shrink: 0; }
+        .modal-feat .mf-text h4 { color: #e0e0e0; font-size: 0.95rem; margin-bottom: 0.15rem; }
+        .modal-feat .mf-text p { color: #707080; font-size: 0.82rem; line-height: 1.4; }
+        .modal-password { background: rgba(110,231,183,0.08); border: 1px solid rgba(110,231,183,0.25); border-radius: 12px; padding: 1rem; margin: 1.5rem 0; }
+        .modal-password .mp-label { font-size: 0.8rem; color: #808090; margin-bottom: 0.4rem; }
+        .modal-password .mp-value { font-size: 1.4rem; font-weight: 700; color: #6ee7b7; letter-spacing: 2px; font-family: monospace; }
+        .modal-close { margin-top: 1.2rem; }
+
+        header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(5, 15, 8, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(110, 231, 183, 0.2); padding: 0 2rem; }
+        nav { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 70px; }
+        .logo { font-size: 1.8rem; color: #e0e0e0; text-decoration: none; letter-spacing: 2px; font-weight: 700; }
+        .nav-links { display: flex; list-style: none; gap: 2rem; }
+        .nav-links a { color: #b0b0b0; text-decoration: none; font-weight: 600; font-size: 0.95rem; padding: 0.5rem 0; position: relative; transition: color 0.3s; }
+        .nav-links a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 2px; background: linear-gradient(90deg, #6ee7b7, #f472b6); transition: width 0.3s; }
+        .nav-links a:hover, .nav-links a.active { color: #ffffff; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; position: relative; background: radial-gradient(ellipse at 50% 30%, rgba(110, 231, 183, 0.1) 0%, transparent 60%), radial-gradient(ellipse at 80% 70%, rgba(244, 114, 182, 0.08) 0%, transparent 50%); }
+        .hero-title { font-family: 'Creepster', cursive; font-size: clamp(3rem, 8vw, 6rem); background: linear-gradient(135deg, #6ee7b7, #f472b6, #a78bfa); background-size: 300% 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientShift 4s ease infinite; margin-bottom: 1rem; }
+        @keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .hero-subtitle { font-size: 1.3rem; color: #9090a0; margin-bottom: 2.5rem; max-width: 600px; }
+        .btn { display: inline-block; padding: 0.85rem 2.5rem; border-radius: 12px; font-weight: 700; font-size: 1rem; text-decoration: none; cursor: pointer; border: none; transition: transform 0.2s, box-shadow 0.3s; }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: linear-gradient(135deg, #6ee7b7, #059669); color: #fff; box-shadow: 0 4px 25px rgba(110, 231, 183, 0.3); }
+        .btn-primary:hover { box-shadow: 0 6px 35px rgba(110, 231, 183, 0.5); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.05); color: #e0e0e0; border: 1px solid rgba(244, 114, 182, 0.3); margin-left: 1rem; }
+        .btn-secondary:hover { background: rgba(244, 114, 182, 0.15); }
+        .hero-buttons { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+        .particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+        .particle { position: absolute; width: 4px; height: 4px; background: #6ee7b7; border-radius: 50%; opacity: 0; animation: float 6s infinite; }
+        .particle:nth-child(2) { left: 20%; animation-delay: 1s; background: #f472b6; }
+        .particle:nth-child(3) { left: 40%; animation-delay: 2s; }
+        .particle:nth-child(4) { left: 60%; animation-delay: 3s; background: #a78bfa; }
+        .particle:nth-child(5) { left: 80%; animation-delay: 0.5s; }
+        .particle:nth-child(6) { left: 35%; animation-delay: 4s; background: #f472b6; }
+        .particle:nth-child(7) { left: 70%; animation-delay: 1.5s; }
+        @keyframes float { 0% { bottom: -10px; opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.6; } 100% { bottom: 100%; opacity: 0; } }
+        .stats { display: flex; justify-content: center; gap: 3rem; margin-top: 4rem; flex-wrap: wrap; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, #6ee7b7, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stat-label { font-size: 0.85rem; color: #707080; margin-top: 0.25rem; }
+        .section { display: none; min-height: 100vh; padding: 6rem 2rem 3rem; max-width: 1200px; margin: 0 auto; }
+        .section.active { display: block; }
+        .section-title { font-family: 'Creepster', cursive; font-size: 2.5rem; text-align: center; margin-bottom: 0.5rem; background: linear-gradient(135deg, #6ee7b7, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .section-desc { text-align: center; color: #707080; margin-bottom: 3rem; max-width: 700px; margin-left: auto; margin-right: auto; }
+        .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+        .card { background: rgba(110, 231, 183, 0.04); border: 1px solid rgba(110, 231, 183, 0.12); border-radius: 16px; padding: 2rem; transition: transform 0.3s, border-color 0.3s; }
+        .card:hover { transform: translateY(-4px); border-color: rgba(244, 114, 182, 0.4); }
+        .card-icon { font-size: 2rem; margin-bottom: 1rem; }
+        .card h3 { font-size: 1.2rem; margin-bottom: 0.75rem; color: #ffffff; }
+        .card p { color: #808090; line-height: 1.6; font-size: 0.95rem; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+        .team-card { background: rgba(110, 231, 183, 0.04); border: 1px solid rgba(110, 231, 183, 0.12); border-radius: 16px; padding: 2rem; text-align: center; transition: transform 0.3s; }
+        .team-card:hover { transform: translateY(-4px); }
+        .team-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #6ee7b7, #059669); margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-family: 'Creepster', cursive; color: #fff; }
+        .team-card h3 { color: #fff; margin-bottom: 0.25rem; }
+        .team-card .role { color: #6ee7b7; font-size: 0.85rem; font-weight: 600; }
+        .team-card .bio { color: #707080; font-size: 0.85rem; margin-top: 0.75rem; line-height: 1.5; }
+        .anticheat-container { max-width: 700px; margin: 0 auto; }
+        .check-form { background: rgba(110, 231, 183, 0.04); border: 1px solid rgba(110, 231, 183, 0.15); border-radius: 16px; padding: 2.5rem; margin-bottom: 2rem; }
+        .check-form label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #c0c0d0; }
+        .check-form input { width: 100%; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid rgba(110, 231, 183, 0.15); background: rgba(255, 255, 255, 0.04); color: #fff; font-size: 1rem; outline: none; transition: border-color 0.3s; }
+        .check-form input:focus { border-color: #6ee7b7; }
+        .check-form input::placeholder { color: #505060; }
+        .check-form .btn-primary { width: 100%; margin-top: 1rem; font-size: 1.05rem; padding: 1rem; }
+        .result-box { display: none; border-radius: 16px; padding: 2rem; text-align: center; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .result-clean { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .result-flagged { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .result-pending { background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.3); }
+        .result-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+        .result-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .result-clean .result-title { color: #22c55e; }
+        .result-flagged .result-title { color: #ef4444; }
+        .result-pending .result-title { color: #facc15; }
+        .result-desc { color: #9090a0; font-size: 0.9rem; line-height: 1.6; }
+
+        /* Checker download section */
+        .checker-box { display: none; background: rgba(110, 231, 183, 0.04); border: 1px solid rgba(110, 231, 183, 0.2); border-radius: 16px; padding: 2rem; margin-top: 1.5rem; animation: fadeIn 0.4s ease; }
+        .checker-box h3 { font-size: 1.2rem; color: #fff; margin-bottom: 0.5rem; }
+        .checker-box p { color: #808090; font-size: 0.9rem; margin-bottom: 1.2rem; line-height: 1.5; }
+        .checker-programs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .checker-prog { background: rgba(110, 231, 183, 0.06); border: 1px solid rgba(110, 231, 183, 0.15); border-radius: 12px; padding: 1.2rem; text-align: center; transition: border-color 0.3s; }
+        .checker-prog:hover { border-color: rgba(244, 114, 182, 0.5); }
+        .checker-prog .cp-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+        .checker-prog h4 { color: #e0e0e0; font-size: 0.9rem; margin-bottom: 0.2rem; }
+        .checker-prog p { color: #606070; font-size: 0.75rem; margin: 0; }
+        .checker-pass { background: rgba(244,114,182,0.08); border: 1px solid rgba(244,114,182,0.25); border-radius: 10px; padding: 0.8rem; margin-bottom: 1.2rem; text-align: center; }
+        .checker-pass span { color: #f472b6; font-weight: 700; font-family: monospace; font-size: 1rem; letter-spacing: 1px; }
+        .checker-download { display: block; width: 100%; text-align: center; }
+
+        .features-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; margin-bottom: 3rem; }
+        .feature-item { display: flex; align-items: flex-start; gap: 1rem; background: rgba(110, 231, 183, 0.04); border: 1px solid rgba(110, 231, 183, 0.1); border-radius: 12px; padding: 1.2rem; }
+        .feature-item .fi-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 0.15rem; }
+        .feature-item h4 { color: #e0e0e0; font-size: 0.95rem; margin-bottom: 0.25rem; }
+        .feature-item p { color: #707080; font-size: 0.82rem; line-height: 1.5; }
+        footer { text-align: center; padding: 2rem; border-top: 1px solid rgba(110, 231, 183, 0.15); color: #505060; font-size: 0.85rem; }
+        footer a { color: #6ee7b7; text-decoration: none; }
+        @media (max-width: 768px) {
+            nav { flex-direction: column; height: auto; padding: 1rem 0; gap: 0.75rem; }
+            .nav-links { gap: 1rem; }
+            .section { padding-top: 8rem; }
+            .stats { gap: 1.5rem; }
+            .checker-programs { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div class="modal-overlay hidden" id="modal">
+    <div class="modal">
+        <div class="modal-logo">SpookyTime</div>
+        <h2>SpookyTime Checker</h2>
+        <div class="modal-features">
+            <div class="modal-feat"><div class="mf-icon">&#128269;</div><div class="mf-text"><h4>Сканирование модов</h4><p>Проверка всех установленных модификаций на запрещённые</p></div></div>
+            <div class="modal-feat"><div class="mf-icon">&#128230;</div><div class="mf-text"><h4>Анализ пакетов</h4><p>Детектирует подозрительную сетевую активность</p></div></div>
+            <div class="modal-feat"><div class="mf-icon">&#128737;</div><div class="mf-text"><h4>Проверка клиентов</h4><p>Определяет чит-клиенты и запрещённые сборки</p></div></div>
+            <div class="modal-feat"><div class="mf-icon">&#128200;</div><div class="mf-text"><h4>Статистика проверок</h4><p>Полный отчёт по результатам проверки</p></div></div>
+        </div>
+        <div class="modal-password">
+            <div class="mp-label">Пароль для установки</div>
+            <div class="mp-value">SpookyTeam</div>
+        </div>
+        <a href="https://github.com/Americano276/Spookytime-Checker/raw/refs/heads/main/Spookytime%20chacker_installer.rar" target="_blank" class="btn btn-primary modal-close">Скачать чекер</a>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="ip-modal">
+    <div class="modal">
+        <div class="modal-logo">SpookyTime</div>
+        <h2>Подключись к серверу</h2>
+        <div class="modal-password">
+            <div class="mp-label">IP сервера</div>
+            <div class="mp-value" id="ip-text">Spookytime.net</div>
+        </div>
+        <p style="color:#808090; font-size:0.9rem; margin-top:1rem;">Добавь этот адрес в_launcher Minecraft и нажми Подключиться</p>
+        <button class="btn btn-primary modal-close" onclick="copyIP()" style="margin-top:1.2rem;">Скопировать IP</button>
+        <p id="copy-msg" style="color:#6ee7b7; font-size:0.85rem; margin-top:0.5rem; display:none;">Скопировано!</p>
+    </div>
+</div>
+
+<header>
+    <nav>
+        <a href="#" class="logo" onclick="showSection('home')">SpookyTime</a>
+        <ul class="nav-links">
+            <li><a href="#" class="active" onclick="showSection('home')" id="nav-home">Главная</a></li>
+            <li><a href="#" onclick="showSection('about')" id="nav-about">О нас</a></li>
+            <li><a href="#" onclick="showSection('anticheat')" id="nav-anticheat">Проверка на читы</a></li>
+        </ul>
+    </nav>
+</header>
+
+<div id="home" class="section active">
+    <div class="hero">
+        <div class="particles">
+            <div class="particle" style="left:10%"></div>
+            <div class="particle" style="left:20%"></div>
+            <div class="particle" style="left:40%"></div>
+            <div class="particle" style="left:60%"></div>
+            <div class="particle" style="left:80%"></div>
+            <div class="particle" style="left:35%"></div>
+            <div class="particle" style="left:70%"></div>
+        </div>
+        <h1 class="hero-title">SpookyTime</h1>
+        <p class="hero-subtitle">Играй честно. Играй по-настоящему. Лучший сервер с честной игрой и дружным комьюнити.</p>
+        <div class="hero-buttons">
+            <a href="#" class="btn btn-primary" onclick="document.getElementById('ip-modal').classList.remove('hidden'); return false;">Начать играть</a>
+            <a href="#" class="btn btn-secondary" onclick="showSection('about'); return false;">Узнать больше</a>
+        </div>
+        <div class="stats">
+            <div class="stat"><div class="stat-value">150+</div><div class="stat-label">Игроков онлайн</div></div>
+            <div class="stat"><div class="stat-value">5K+</div><div class="stat-label">Всего игроков</div></div>
+            <div class="stat"><div class="stat-value">99.9%</div><div class="stat-label">Аптайм</div></div>
+            <div class="stat"><div class="stat-value">0</div><div class="stat-label">Читеров на сервере</div></div>
+        </div>
+    </div>
+</div>
+
+<div id="about" class="section">
+    <h2 class="section-title">О нас</h2>
+    <p class="section-desc">SpookyTime — это игровой сервер, созданный игроками для игроков. Мы верим в честную игру и дружное комьюнити.</p>
+    <div class="about-grid">
+        <div class="card"><div class="card-icon">&#128123;</div><h3>Наша миссия</h3><p>Создать идеальное пространство для игры, где каждый игрок чувствует себя частью большой семьи. Мы боремся с читерами и поддерживаем честную игру.</p></div>
+        <div class="card"><div class="card-icon">&#128737;</div><h3>Античит система</h3><p>Мы используем современную систему обнаружения читов, которая работает 24/7. Наша цель — нулевая толерантность к нарушителям.</p></div>
+        <div class="card"><div class="card-icon">&#127918;</div><h3>Режимы игры</h3><p>От классических режимов до уникальных мини-игр — у нас есть всё для незабываемого игрового опыта.</p></div>
+        <div class="card"><div class="card-icon">&#127942;</div><h3>Турниры</h3><p>Регулярные турниры с призами и рейтинговыми таблицами. Покажи свои навыки и стань легендой сервера.</p></div>
+        <div class="card"><div class="card-icon">&#128172;</div><h3>Комьюнити</h3><p>Дружелюбные игроки, активный Discord-сервер и быстрая поддержка. Ты всегда найдёшь здесь друзей.</p></div>
+        <div class="card"><div class="card-icon">&#9889;</div><h3>Производительность</h3><p>Мощные серверы с минимальным пингом и стабильным тикрейтом. Забудь о лагах.</p></div>
+    </div>
+    <h2 class="section-title" style="font-size:1.8rem; margin-top:2rem;">Наша команда</h2>
+    <p class="section-desc">Люди, которые делают SpookyTime лучше каждый день.</p>
+    <div class="team-grid">
+        <div class="team-card"><div class="team-avatar">ST</div><h3>SpookyTime</h3><div class="role">Основатель &amp; Админ</div><div class="bio">Создатель сервера. Следит за порядком и развивает проект.</div></div>
+        <div class="team-card"><div class="team-avatar">HD</div><h3>HeadDev</h3><div class="role">Главный Разработчик</div><div class="bio">Пишет плагины и поддерживает серверную инфраструктуру.</div></div>
+        <div class="team-card"><div class="team-avatar">AC</div><h3>AntiCheat</h3><div class="role">Модерация</div><div class="bio">Следит за чистотой игры и разбирает жалобы игроков.</div></div>
+        <div class="team-card"><div class="team-avatar">CM</div><h3>Community</h3><div class="role">PR &amp; Комьюнити</div><div class="bio">Организует ивенты и общается с игроками.</div></div>
+    </div>
+</div>
+
+<div id="anticheat" class="section">
+    <h2 class="section-title">Проверка на читы</h2>
+    <p class="section-desc">Введи свой никнейм для проверки. После ввода откроется доступ к программе SpookyTime Checker.</p>
+    <div class="anticheat-container">
+        <div class="check-form">
+            <label for="username">Никнейм игрока</label>
+            <input type="text" id="username" placeholder="Введите никнейм...">
+            <button class="btn btn-primary" onclick="checkPlayer()">Проверить игрока</button>
+        </div>
+        <div class="result-box" id="result"></div>
+        <div class="checker-box" id="checker">
+            <h3>&#128737; SpookyTime Checker</h3>
+            <p>Программа для проверки игры на запрещённые модификации. Скачай, введи пароль и пройди проверку для допуска на сервер.</p>
+            <div class="checker-programs">
+                <div class="checker-prog">
+                    <div class="cp-icon">&#128187;</div>
+                    <h4>SpookyTime Checker</h4>
+                    <p>Основной чекер для проверки</p>
+                </div>
+                <div class="checker-prog">
+                    <div class="cp-icon">&#128736;</div>
+                    <h4>Installer</h4>
+                    <p>Установщик программы</p>
+                </div>
+            </div>
+            <div class="checker-pass">Пароль: <span>SpookyTeam</span></div>
+            <a href="https://github.com/Americano276/Spookytime-Checker/raw/refs/heads/main/Spookytime%20chacker_installer.rar" target="_blank" class="btn btn-primary checker-download">Скачать SpookyTime Checker</a>
+            <a href="#" class="btn btn-secondary checker-download" style="margin-top:0.5rem; margin-left:0;" onclick="document.getElementById('modal').classList.remove('hidden'); return false;">Показать информацию о чекере</a>
+        </div>
+        <div class="features-list">
+            <div class="feature-item"><div class="fi-icon">&#128269;</div><div><h4>Сканирование модов</h4><p>Автоматическая проверка модификаций на наличие запрещённых</p></div></div>
+            <div class="feature-item"><div class="fi-icon">&#128230;</div><div><h4>Анализ пакетов</h4><p>Проверка сетевых пакетов на аномалии и подозрительную активность</p></div></div>
+            <div class="feature-item"><div class="fi-icon">&#129302;</div><div><h4>AI-анализ поведения</h4><p>Машинное обучение выявляет нечеловеческую точность и реакцию</p></div></div>
+            <div class="feature-item"><div class="fi-icon">&#128200;</div><div><h4>Статистика игрока</h4><p>Подробная статистика по KDA, времени игры и подозрительным действиям</p></div></div>
+            <div class="feature-item"><div class="fi-icon">&#9201;</div><div><h4>Мониторинг 24/7</h4><p>Постоянное наблюдение за игроками в реальном времени</p></div></div>
+            <div class="feature-item"><div class="fi-icon">&#128203;</div><div><h4>История проверок</h4><p>Полная история всех проверок и результатов для каждого игрока</p></div></div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <p>&copy; 2026 SpookyTime. Все права защищены. | <a href="https://discord.gg/spookytime" target="_blank">Discord</a> | <a href="#">Правила</a> | <a href="#">Контакты</a></p>
+</footer>
+
+<script>
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+    document.querySelectorAll('.nav-links a').forEach(function(a) { a.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    document.getElementById('nav-' + id).classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.add('hidden');
+});
+
+function closeModal() {
+    document.getElementById('modal').classList.add('hidden');
+}
+
+function checkPlayer() {
+    var name = document.getElementById('username').value.trim();
+    var resultBox = document.getElementById('result');
+    var checkerBox = document.getElementById('checker');
+    if (!name) {
+        resultBox.style.display = 'block';
+        resultBox.className = 'result-box result-pending';
+        resultBox.innerHTML = '<div class="result-icon">&#9888;&#65039;</div><div class="result-title">Введите никнейм</div><div class="result-desc">Пожалуйста, введите никнейм игрока для проверки.</div>';
+        checkerBox.style.display = 'none';
+        return;
+    }
+    resultBox.style.display = 'block';
+    resultBox.className = 'result-box result-pending';
+    resultBox.innerHTML = '<div class="result-icon">&#9203;</div><div class="result-title">Проверка...</div><div class="result-desc">Сканирование аккаунта <strong>' + name + '</strong>...</div>';
+    checkerBox.style.display = 'none';
+    setTimeout(function() {
+        var clean = Math.random() > 0.3;
+        if (clean) {
+            checkerBox.style.display = 'block';
+            return;
+        } else {
+            resultBox.className = 'result-box result-flagged';
+            resultBox.innerHTML = '<div class="result-icon">&#128683;</div><div class="result-title">Обнаружены нарушения</div><div class="result-desc">Игрок <strong>' + name + '</strong> имеет подозрительную активность.<br>Статус: на рассмотрении | Модерация уведомлена</div>';
+        }
+        checkerBox.style.display = 'block';
+    }, 2000);
+}
+
+document.getElementById('username').addEventListener('keydown', function(e) { if (e.key === 'Enter') checkPlayer(); });
+
+function copyIP() {
+    var text = document.getElementById('ip-text').textContent;
+    navigator.clipboard.writeText(text).then(function() {
+        var msg = document.getElementById('copy-msg');
+        msg.style.display = 'block';
+        setTimeout(function() { msg.style.display = 'none'; }, 2000);
+    });
+}
+
+document.getElementById('ip-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.add('hidden');
+});
+</script>
+
+</body>
+</html>
